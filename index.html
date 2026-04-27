@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Treino de Elite - 20 Desafios</title>
+    <style>
+        :root {
+            --primaria: #00d2ff;
+            --perigo: #ff4b2b;
+            --sucesso: #2ecc71;
+            --fundo: #0f0c29;
+        }
+
+        body {
+            font-family: 'Segoe UI', sans-serif;
+            background: radial-gradient(circle, #1a1a3a 0%, #0f0c29 100%);
+            color: white;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+        }
+
+        .container {
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(15px);
+            padding: 40px;
+            border-radius: 30px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            text-align: center;
+            width: 90%;
+            max-width: 550px;
+            box-shadow: 0 20px 50px rgba(0,0,0,0.5);
+        }
+
+        .timer-display {
+            font-size: 6rem;
+            margin: 15px 0;
+            font-weight: bold;
+            color: var(--primaria);
+            font-family: 'Courier New', Courier, monospace;
+        }
+
+        .urgent { color: var(--perigo); animation: pulse 0.5s infinite; }
+
+        @keyframes pulse {
+            50% { opacity: 0.5; transform: scale(1.05); }
+        }
+
+        .btn {
+            padding: 18px 30px;
+            border-radius: 12px;
+            border: none;
+            cursor: pointer;
+            font-weight: bold;
+            text-transform: uppercase;
+            transition: 0.3s;
+            margin: 10px;
+        }
+
+        .btn-sortear { background: var(--primaria); color: #000; width: 100%; font-size: 1.1rem; }
+        .btn-start { background: var(--sucesso); color: white; width: 180px; font-size: 1.1rem; }
+        
+        .card-missao {
+            background: rgba(0, 0, 0, 0.5);
+            padding: 25px;
+            border-radius: 20px;
+            margin: 20px 0;
+            display: none;
+            border-left: 8px solid var(--primaria);
+            text-align: left;
+        }
+
+        .meta-tags {
+            margin-top: 15px;
+            display: flex;
+            gap: 15px;
+        }
+
+        .tag {
+            padding: 5px 12px;
+            border-radius: 6px;
+            font-size: 0.8rem;
+            background: rgba(255,255,255,0.1);
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1 style="margin-bottom: 5px; letter-spacing: 3px;">DESAFIO FÍSICO</h1>
+    <p style="color: #888; margin-bottom: 25px;">Sorteie uma missão e cumpra na meta!</p>
+
+    <button class="btn btn-sortear" onclick="gerarDesafio()">🎲 SORTEAR MISSÃO</button>
+
+    <div id="card" class="card-missao">
+        <div id="desc-missao" style="font-size: 1.5rem; line-height: 1.2;"></div>
+        <div class="meta-tags">
+            <span class="tag" id="nv-tag" style="color: var(--primaria);"></span>
+            <span class="tag" id="pt-tag" style="color: #f1c40f;"></span>
+        </div>
+    </div>
+
+    <div class="timer-display" id="timer">00:00</div>
+    
+    <button class="btn btn-start" id="btn-start" onclick="iniciar()" disabled>INICIAR META</button>
+</div>
+
+<script>
+    const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    let tempoRestante = 0;
+    let intervalo;
+
+    const desafios = [
+        // FÁCEIS (10-20 PTS)
+        { desc: "30 Polichinelos rápidos", t: 30, pts: 15, nv: "Fácil" },
+        { desc: "20 Agachamentos simples", t: 40, pts: 15, nv: "Fácil" },
+        { desc: "Alongamento: Tocar os pés (sem dobrar joelho)", t: 30, pts: 10, nv: "Fácil" },
+        { desc: "Corrida estacionária (trote leve)", t: 45, pts: 15, nv: "Fácil" },
+        { desc: "15 Giros de braço para frente e para trás", t: 30, pts: 10, nv: "Fácil" },
+        { desc: "Equilíbrio em um pé só (trocar na metade)", t: 40, pts: 15, nv: "Fácil" },
+
+        // MÉDIOS (30-40 PTS)
+        { desc: "Prancha Abdominal estática", t: 45, pts: 30, nv: "Médio" },
+        { desc: "25 Flexões (apoio de joelhos liberado)", t: 60, pts: 35, nv: "Médio" },
+        { desc: "Cadeirinha na parede (ângulo 90°)", t: 50, pts: 30, nv: "Médio" },
+        { desc: "Afundo alternado (passadas)", t: 60, pts: 30, nv: "Médio" },
+        { desc: "30 Abdominais remador", t: 60, pts: 40, nv: "Médio" },
+        { desc: "Salto lateral (pular linha imaginária)", t: 45, pts: 30, nv: "Médio" },
+        { desc: "Pular corda imaginária (ritmo médio)", t: 60, pts: 30, nv: "Médio" },
+
+        // DIFÍCEIS (50-80 PTS)
+        { desc: "15 Burpees completos", t: 60, pts: 60, nv: "Difícil" },
+        { desc: "Montanhista (Mountain Climbers) veloz", t: 45, pts: 50, nv: "Difícil" },
+        { desc: "Agachamento com salto (Jump Squat)", t: 45, pts: 60, nv: "Difícil" },
+        { desc: "Prancha 'Sobe e Desce' (cotovelo/mão)", t: 60, pts: 70, nv: "Difícil" },
+        { desc: "Corrida estacionária (Joelho no Peito)", t: 40, pts: 50, nv: "Difícil" },
+        { desc: "10 Flexões 'Spiderman'", t: 50, pts: 80, nv: "Difícil" },
+        { desc: "Sprints (tiros) curtos no lugar", t: 30, pts: 50, nv: "Difícil" }
+    ];
+
+    function bip(frequencia, duracao, tipo = 'sine') {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.connect(gain); gain.connect(audioCtx.destination);
+        osc.type = tipo; osc.frequency.value = frequencia;
+        gain.gain.setValueAtTime(0.1, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + duracao);
+        osc.start(); osc.stop(audioCtx.currentTime + duracao);
+    }
+
+    function gerarDesafio() {
+        clearInterval(intervalo);
+        const d = desafios[Math.floor(Math.random() * desafios.length)];
+        tempoRestante = d.t;
+        
+        document.getElementById('card').style.display = 'block';
+        document.getElementById('desc-missao').innerText = d.desc;
+        document.getElementById('nv-tag').innerText = "NÍVEL: " + d.nv;
+        document.getElementById('pt-tag').innerText = "⭐ " + d.pts + " PTS";
+        document.getElementById('btn-start').disabled = false;
+        
+        atualizarDisplay(tempoRestante);
+    }
+
+    function atualizarDisplay(seg) {
+        const s = seg % 60; const m = Math.floor(seg / 60);
+        document.getElementById('timer').innerText = `${m.toString().padStart(2,'0')}:${s.toString().padStart(2,'0')}`;
+        const el = document.getElementById('timer');
+        if (seg <= 5 && seg > 0) el.classList.add('urgent'); else el.classList.remove('urgent');
+    }
+
+    function iniciar() {
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        bip(880, 0.3, 'square'); // Som Início
+        document.getElementById('btn-start').disabled = true;
+
+        intervalo = setInterval(() => {
+            tempoRestante--;
+            atualizarDisplay(tempoRestante);
+            if (tempoRestante <= 5 && tempoRestante > 0) bip(440, 0.1); 
+            if (tempoRestante <= 0) {
+                clearInterval(intervalo);
+                bip(200, 1, 'sawtooth'); // Som Fim
+                alert("TEMPO ESGOTADO!");
+            }
+        }, 1000);
+    }
+</script>
+</body>
+</html>
